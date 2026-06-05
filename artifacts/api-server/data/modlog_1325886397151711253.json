@@ -1,0 +1,22 @@
+{
+  "warnings": [
+    {
+      "id": "jbduJHYHoR",
+      "userId": "968563794974478366",
+      "username": "221.k",
+      "moderatorId": "968563794974478366",
+      "moderatorName": "221.k",
+      "reason": "test",
+      "timestamp": "2026-06-03T11:26:03.178Z",
+      "guildId": "1325886397151711253",
+      "attachments": [
+        "https://cdn.discordapp.com/attachments/1467113779103010910/1511692436802637924/IMG_0564.jpg?ex=6a2160ca&is=6a200f4a&hm=8c152148d6f306808c293fea7c23608a57f670d34a44228db43a67f50b9f2d37&"
+      ]
+    }
+  ],
+  "bans": [],
+  "kicks": [],
+  "timeouts": [],
+  "mutes": [],
+  "prisons": []
+}

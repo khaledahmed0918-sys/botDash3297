@@ -1,0 +1,691 @@
+openapi: 3.1.0
+info:
+  title: Api
+  version: 0.1.0
+  description: Discord Bot Dashboard API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: auth
+    description: Authentication
+  - name: bot
+    description: Bot information
+  - name: guilds
+    description: Guild management
+  - name: moderation
+    description: Moderation actions
+  - name: settings
+    description: Server settings
+  - name: stats
+    description: Statistics
+
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login with dashboard secret
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthToken"
+        "401":
+          description: Unauthorized
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout
+      responses:
+        "200":
+          description: Logged out
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current session
+      responses:
+        "200":
+          description: Session info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionInfo"
+        "401":
+          description: Not authenticated
+
+  /bot/info:
+    get:
+      operationId: getBotInfo
+      tags: [bot]
+      summary: Get bot information and status
+      responses:
+        "200":
+          description: Bot info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BotInfo"
+
+  /bot/stats:
+    get:
+      operationId: getBotStats
+      tags: [bot]
+      summary: Get bot statistics
+      responses:
+        "200":
+          description: Bot stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BotStats"
+
+  /guilds:
+    get:
+      operationId: getGuilds
+      tags: [guilds]
+      summary: List all guilds the bot is in
+      responses:
+        "200":
+          description: List of guilds
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Guild"
+
+  /guilds/{guildId}:
+    get:
+      operationId: getGuild
+      tags: [guilds]
+      summary: Get a specific guild
+      parameters:
+        - name: guildId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Guild info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GuildDetail"
+
+  /guilds/{guildId}/settings:
+    get:
+      operationId: getGuildSettings
+      tags: [settings]
+      summary: Get guild settings
+      parameters:
+        - name: guildId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Guild settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GuildSettings"
+    patch:
+      operationId: updateGuildSettings
+      tags: [settings]
+      summary: Update guild settings
+      parameters:
+        - name: guildId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GuildSettingsUpdate"
+      responses:
+        "200":
+          description: Updated settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GuildSettings"
+
+  /guilds/{guildId}/warnings:
+    get:
+      operationId: listWarnings
+      tags: [moderation]
+      summary: Get all warnings in a guild
+      parameters:
+        - name: guildId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Warnings list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginatedWarnings"
+
+  /guilds/{guildId}/warnings/{warnId}:
+    delete:
+      operationId: deleteWarning
+      tags: [moderation]
+      summary: Delete a warning
+      parameters:
+        - name: guildId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: warnId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Warning deleted
+
+  /guilds/{guildId}/bans:
+    get:
+      operationId: getGuildBans
+      tags: [moderation]
+      summary: Get all bans in a guild
+      parameters:
+        - name: guildId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Bans list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BanRecord"
+
+  /guilds/{guildId}/members:
+    get:
+      operationId: getGuildMembers
+      tags: [guilds]
+      summary: Get guild members (from local data)
+      parameters:
+        - name: guildId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Members
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MemberRecord"
+
+  /guilds/{guildId}/mod-logs:
+    get:
+      operationId: listModLogs
+      tags: [moderation]
+      summary: Get moderation logs for a guild
+      parameters:
+        - name: guildId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Mod logs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ModLogEntry"
+
+  /guilds/{guildId}/send-message:
+    post:
+      operationId: sendMessage
+      tags: [guilds]
+      summary: Send a message to a channel via bot
+      parameters:
+        - name: guildId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendMessageInput"
+      responses:
+        "200":
+          description: Message sent
+
+  /guilds/{guildId}/stats:
+    get:
+      operationId: getGuildStats
+      tags: [stats]
+      summary: Get guild statistics
+      parameters:
+        - name: guildId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Guild stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GuildStats"
+
+  /guilds/{guildId}/top-warns:
+    get:
+      operationId: getTopWarned
+      tags: [stats]
+      summary: Get top warned users in a guild
+      parameters:
+        - name: guildId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Top warned users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TopWarnedUser"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+
+    LoginInput:
+      type: object
+      required: [secret]
+      properties:
+        secret:
+          type: string
+
+    AuthToken:
+      type: object
+      required: [success, token]
+      properties:
+        success:
+          type: boolean
+        token:
+          type: string
+
+    SessionInfo:
+      type: object
+      required: [authenticated]
+      properties:
+        authenticated:
+          type: boolean
+
+    BotInfo:
+      type: object
+      required: [id, username, discriminator, avatar, status, uptime]
+      properties:
+        id:
+          type: string
+        username:
+          type: string
+        discriminator:
+          type: string
+        avatar:
+          type: ["string", "null"]
+        status:
+          type: string
+        uptime:
+          type: number
+        ping:
+          type: number
+
+    BotStatsMemory:
+      type: object
+      required: [heapUsedMB, heapTotalMB, label]
+      properties:
+        heapUsedMB:
+          type: number
+        heapTotalMB:
+          type: number
+        label:
+          type: string
+
+    BotStats:
+      type: object
+      required: [guildCount, userCount, commandsExecuted]
+      properties:
+        guildCount:
+          type: integer
+        userCount:
+          type: integer
+        commandsExecuted:
+          type: integer
+        memory:
+          $ref: "#/components/schemas/BotStatsMemory"
+
+    Guild:
+      type: object
+      required: [id, name, memberCount]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        icon:
+          type: ["string", "null"]
+        memberCount:
+          type: integer
+        ownerId:
+          type: string
+
+    GuildDetail:
+      type: object
+      required: [id, name, memberCount, channels, roles]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        icon:
+          type: ["string", "null"]
+        banner:
+          type: ["string", "null"]
+        memberCount:
+          type: integer
+        ownerId:
+          type: string
+        channels:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChannelInfo"
+        roles:
+          type: array
+          items:
+            $ref: "#/components/schemas/RoleInfo"
+        createdAt:
+          type: string
+
+    ChannelInfo:
+      type: object
+      required: [id, name, type]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        type:
+          type: string
+
+    RoleInfo:
+      type: object
+      required: [id, name, color]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        color:
+          type: integer
+        memberCount:
+          type: integer
+
+    GuildSettings:
+      type: object
+      required: [guildId]
+      properties:
+        guildId:
+          type: string
+        prefix:
+          type: ["string", "null"]
+        muteRoleId:
+          type: ["string", "null"]
+        prisonRoleId:
+          type: ["string", "null"]
+        welcomeChannelId:
+          type: ["string", "null"]
+        welcomeMessage:
+          type: ["string", "null"]
+        welcomeEnabled:
+          type: boolean
+        antispam:
+          type: boolean
+        antilink:
+          type: boolean
+        antibot:
+          type: boolean
+        antigif:
+          type: boolean
+        toggleProtection:
+          type: boolean
+        embedMode:
+          type: boolean
+        colorSystemEnabled:
+          type: boolean
+        commandChannelId:
+          type: ["string", "null"]
+        autoRoles:
+          type: array
+          items:
+            type: string
+        bannedWords:
+          type: array
+          items:
+            type: string
+
+    GuildSettingsUpdate:
+      type: object
+      properties:
+        prefix:
+          type: string
+        welcomeEnabled:
+          type: boolean
+        antispam:
+          type: boolean
+        antilink:
+          type: boolean
+        antibot:
+          type: boolean
+        antigif:
+          type: boolean
+        toggleProtection:
+          type: boolean
+        embedMode:
+          type: boolean
+
+    PaginatedWarnings:
+      type: object
+      required: [data, total, page, pages]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/WarnRecord"
+        total:
+          type: integer
+        page:
+          type: integer
+        pages:
+          type: integer
+
+    WarnRecord:
+      type: object
+      required: [id, userId, moderatorId, reason, timestamp, guildId]
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        username:
+          type: string
+        moderatorId:
+          type: string
+        moderatorName:
+          type: string
+        reason:
+          type: string
+        timestamp:
+          type: string
+        guildId:
+          type: string
+        attachments:
+          type: array
+          items:
+            type: string
+
+    BanRecord:
+      type: object
+      required: [userId, moderatorId, timestamp, guildId]
+      properties:
+        userId:
+          type: string
+        username:
+          type: string
+        moderatorId:
+          type: string
+        moderatorName:
+          type: string
+        reason:
+          type: ["string", "null"]
+        timestamp:
+          type: string
+        guildId:
+          type: string
+
+    MemberRecord:
+      type: object
+      required: [userId, username]
+      properties:
+        userId:
+          type: string
+        username:
+          type: string
+        joinedAt:
+          type: ["string", "null"]
+        warnings:
+          type: integer
+        bans:
+          type: integer
+
+    ModLogEntry:
+      type: object
+      required: [id, type, userId, moderatorId, timestamp, guildId]
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+        userId:
+          type: string
+        username:
+          type: string
+        moderatorId:
+          type: string
+        moderatorName:
+          type: string
+        reason:
+          type: ["string", "null"]
+        timestamp:
+          type: string
+        guildId:
+          type: string
+        duration:
+          type: ["string", "null"]
+
+    SendMessageInput:
+      type: object
+      required: [channelId, content]
+      properties:
+        channelId:
+          type: string
+        content:
+          type: string
+
+    GuildStats:
+      type: object
+      required: [guildId, totalWarnings, totalBans, totalKicks, totalTimeouts, totalMutes, totalPrisons]
+      properties:
+        guildId:
+          type: string
+        totalWarnings:
+          type: integer
+        totalBans:
+          type: integer
+        totalKicks:
+          type: integer
+        totalTimeouts:
+          type: integer
+        totalMutes:
+          type: integer
+        totalPrisons:
+          type: integer
+        activeModCases:
+          type: integer
+
+    TopWarnedUser:
+      type: object
+      required: [userId, username, count]
+      properties:
+        userId:
+          type: string
+        username:
+          type: string
+        count:
+          type: integer

@@ -1,0 +1,20 @@
+{
+  "subscriptions": [
+    {
+      "id": "EB7BC47A09AA",
+      "guildId": "1325886397151711253",
+      "guildName": "Development server test",
+      "ownerId": "968563794974478366",
+      "ownerName": "Mohammed",
+      "type": "system",
+      "startDate": "2026-06-01T23:04:32.202Z",
+      "endDate": "2099-12-31T23:59:59.000Z",
+      "active": true,
+      "features": [],
+      "notes": "اشتراك غير محدود",
+      "botToken": "",
+      "createdAt": "2026-06-01T23:04:32.202Z",
+      "updatedAt": "2026-06-02T00:00:00.000Z"
+    }
+  ]
+}

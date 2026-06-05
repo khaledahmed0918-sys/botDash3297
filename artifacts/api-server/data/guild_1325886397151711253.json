@@ -1,0 +1,106 @@
+{
+  "shortcuts": {
+    "ban": [
+      "h"
+    ],
+    "_allow_roles_ban": [],
+    "_allow_users_ban": [],
+    "allbans": [],
+    "_allow_roles_allbans": [],
+    "_allow_users_allbans": []
+  },
+  "prefix": ":",
+  "embedMode": false,
+  "commandChannelId": null,
+  "muteRoleId": null,
+  "prisonRoleId": null,
+  "staffRoleId": null,
+  "hereRoleId": null,
+  "imageRoleId": null,
+  "screenRoleId": "1467113503948279954",
+  "autoRoles": [],
+  "colorSystemEnabled": false,
+  "colors": [
+    {
+      "roleId": "1467113433097965611",
+      "name": "Level One",
+      "hex": "#df6119"
+    },
+    {
+      "roleId": "1467113444489691227",
+      "name": "Astronaut",
+      "hex": "#000001"
+    }
+  ],
+  "colorChannelId": "1467113746777247796",
+  "colorImage": null,
+  "autoLines": {},
+  "welcomeEnabled": false,
+  "welcomeChannelId": null,
+  "welcomeMessage": null,
+  "welcomeImageUrl": "data:image/avif;base64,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",
+  "welcomeImageEnabled": true,
+  "mergeImageWithMessage": false,
+  "welcomeImageCoords": {
+    "avatarX": 186,
+    "avatarY": 137,
+    "avatarSize": 120,
+    "nameX": 502,
+    "nameY": 294,
+    "nameSize": 78,
+    "nameColor": "#ffffff"
+  },
+  "ticketSettings": {
+    "categoryId": "1467113657346555946",
+    "logChannelId": "1467113779103010910",
+    "categories": [
+      {
+        "id": "mr0w3hdl",
+        "name": "Test",
+        "emoji": "🎫"
+      },
+      {
+        "id": "arhpdg",
+        "name": "تت",
+        "emoji": "🎫"
+      }
+    ],
+    "blockedUsers": [],
+    "categoryTopics": {
+      "Test": "Ijd"
+    },
+    "receptionChannelId": "1467113868286496864",
+    "ticketImage": "/api/uploads/ticket-image-1325886397151711253-184151.png",
+    "staffRoleId": null,
+    "messageStyle": "embed",
+    "openStyle": "select_menu",
+    "receptionEmbedTitle": null,
+    "receptionEmbedDescription": null,
+    "openedEmbedTitle": "Ticket Opened",
+    "openedEmbedDescription": "Opened Ticket",
+    "claimButtonLabel": "استلم",
+    "claimButtonColor": "Success",
+    "closeButtonLabel": "أغلق",
+    "closeButtonColor": "Danger",
+    "openTickets": {
+      "968563794974478366": "1511693161418850354"
+    }
+  },
+  "botActivityText": "MT Communityt",
+  "botActivityType": 3,
+  "botStatus": "dnd",
+  "botAvatarPath": "/home/runner/workspace/artifacts/api-server/data/uploads/1325886397151711253-bot-avatar.png",
+  "reactRoles": {
+    "1511342034139615322": {
+      "❔": [
+        "1467113442459779339"
+      ],
+      "🔥": [
+        "1467113433097965611"
+      ],
+      "🎫": [
+        "1467113450567110687"
+      ]
+    }
+  }
+}
