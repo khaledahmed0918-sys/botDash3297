@@ -62,6 +62,8 @@ import "./roles/srole.js";
 import "./roles/dsrole.js";
 import "./roles/myrole.js";
 import "./roles/irole.js";
+import "./roles/check.js";
+import "./roles/checkvc.js";
 import "./roles/profile.js";
 import "./roles/adminlist.js";
 import "./roles/rooms.js";
