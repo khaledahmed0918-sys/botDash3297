@@ -25,6 +25,7 @@ import "./moderation/unmute.js";
 import "./moderation/vmute.js";
 import "./moderation/vunmute.js";
 import "./moderation/warn.js";
+import "./moderation/warns.js";
 import "./moderation/removewarn.js";
 import "./moderation/warn-list.js";
 import "./moderation/allwarnings.js";

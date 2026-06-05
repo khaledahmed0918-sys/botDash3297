@@ -1,7 +1,7 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { ScrollText, User, Shield, MessageSquare, Calendar, Activity } from "lucide-react";
+import { ScrollText, User, Shield, MessageSquare, Calendar, Activity, Paperclip, FileVideo, File } from "lucide-react";
 import { useGuildQuery, ModLog } from "@/lib/guild-api";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
@@ -26,6 +26,51 @@ const TYPE_BADGES: Record<string, string> = {
   warn:    "badge-cyan",
   prison:  "badge-pink",
 };
+
+function isImage(url: string) {
+  return /\.(png|jpe?g|gif|webp|avif|svg)(\?|$)/i.test(url);
+}
+function isVideo(url: string) {
+  return /\.(mp4|webm|mov|avi|mkv)(\?|$)/i.test(url);
+}
+
+function AttachmentPreview({ urls }: { urls: string[] }) {
+  if (!urls || urls.length === 0) return null;
+  return (
+    <div className="mt-1.5 flex flex-wrap gap-1.5">
+      {urls.map((url, i) => {
+        if (isImage(url)) {
+          return (
+            <a key={i} href={url} target="_blank" rel="noopener noreferrer" title={url}>
+              <img
+                src={url}
+                alt={`attachment-${i + 1}`}
+                className="h-12 w-12 rounded-lg object-cover border border-white/10 hover:border-violet-400/50 transition-all hover:scale-105"
+                onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
+              />
+            </a>
+          );
+        }
+        if (isVideo(url)) {
+          return (
+            <a key={i} href={url} target="_blank" rel="noopener noreferrer"
+              className="flex items-center gap-1 px-2 py-1 rounded-md bg-white/[0.04] border border-white/[0.08] hover:border-violet-400/40 text-white/50 hover:text-violet-300 text-[10px] transition-all">
+              <FileVideo className="w-3 h-3 flex-shrink-0" />
+              <span>فيديو {i + 1}</span>
+            </a>
+          );
+        }
+        return (
+          <a key={i} href={url} target="_blank" rel="noopener noreferrer"
+            className="flex items-center gap-1 px-2 py-1 rounded-md bg-white/[0.04] border border-white/[0.08] hover:border-violet-400/40 text-white/50 hover:text-violet-300 text-[10px] transition-all">
+            <File className="w-3 h-3 flex-shrink-0" />
+            <span>ملف {i + 1}</span>
+          </a>
+        );
+      })}
+    </div>
+  );
+}
 
 export default function ModLogs({ guildId }: { guildId: string }) {
   const { data: logs, isLoading } = useGuildQuery<ModLog[]>(guildId, "mod-logs");
@@ -74,7 +119,7 @@ export default function ModLogs({ guildId }: { guildId: string }) {
                   <div className="flex items-center gap-2"><Shield className="w-4 h-4" /> Moderator</div>
                 </TableHead>
                 <TableHead className="text-left text-white/50 h-14 font-bold">
-                  <div className="flex items-center gap-2"><MessageSquare className="w-4 h-4" /> Reason</div>
+                  <div className="flex items-center gap-2"><MessageSquare className="w-4 h-4" /> Reason & Evidence</div>
                 </TableHead>
                 <TableHead className="text-left text-white/50 h-14 font-bold">
                   <div className="flex items-center gap-2"><Calendar className="w-4 h-4" /> Date</div>
@@ -127,6 +172,15 @@ export default function ModLogs({ guildId }: { guildId: string }) {
                           <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-violet-500/10 text-violet-400 text-[10px] font-bold border border-violet-500/20">
                             <Calendar className="w-3 h-3" />
                             Duration: {log.duration}
+                          </div>
+                        )}
+                        {log.attachments && log.attachments.length > 0 && (
+                          <div>
+                            <div className="flex items-center gap-1 text-[10px] text-violet-400/60 mt-1">
+                              <Paperclip className="w-3 h-3" />
+                              <span>{log.attachments.length} دليل مرفق</span>
+                            </div>
+                            <AttachmentPreview urls={log.attachments} />
                           </div>
                         )}
                       </div>

@@ -23,6 +23,7 @@ export interface GuildStats {
 export interface Warning {
   id: string; userId: string; username: string;
   moderatorId: string; moderatorName: string; reason: string; timestamp: string;
+  attachments?: string[];
 }
 
 export interface Ban {
@@ -34,6 +35,7 @@ export interface ModLog {
   id: string; type: string; userId: string; username: string;
   moderatorId?: string; moderatorName?: string;
   reason?: string | null; duration?: string; timestamp: string;
+  attachments?: string[];
 }
 
 export interface TicketCategory { id: string; name: string; emoji?: string }

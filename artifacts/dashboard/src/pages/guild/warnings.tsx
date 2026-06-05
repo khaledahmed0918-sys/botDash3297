@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import { Trash2, ShieldAlert, User, Calendar, MessageSquare, Shield } from "lucide-react";
+import { Trash2, ShieldAlert, User, Calendar, MessageSquare, Shield, Paperclip, Image, FileVideo, File } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { useGuildQuery, apiFetch, Warning } from "@/lib/guild-api";
@@ -15,6 +15,51 @@ function formatDate(ts: string) {
   } catch {
     return ts;
   }
+}
+
+function isImage(url: string) {
+  return /\.(png|jpe?g|gif|webp|avif|svg)(\?|$)/i.test(url);
+}
+function isVideo(url: string) {
+  return /\.(mp4|webm|mov|avi|mkv)(\?|$)/i.test(url);
+}
+
+function AttachmentPreview({ urls }: { urls: string[] }) {
+  if (!urls || urls.length === 0) return null;
+  return (
+    <div className="mt-2 flex flex-wrap gap-2">
+      {urls.map((url, i) => {
+        if (isImage(url)) {
+          return (
+            <a key={i} href={url} target="_blank" rel="noopener noreferrer" title={url}>
+              <img
+                src={url}
+                alt={`attachment-${i + 1}`}
+                className="h-14 w-14 rounded-lg object-cover border border-white/10 hover:border-violet-400/50 transition-all hover:scale-105"
+                onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
+              />
+            </a>
+          );
+        }
+        if (isVideo(url)) {
+          return (
+            <a key={i} href={url} target="_blank" rel="noopener noreferrer"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/[0.04] border border-white/[0.08] hover:border-violet-400/40 text-white/50 hover:text-violet-300 text-xs transition-all">
+              <FileVideo className="w-3.5 h-3.5 flex-shrink-0" />
+              <span className="max-w-[80px] truncate">فيديو {i + 1}</span>
+            </a>
+          );
+        }
+        return (
+          <a key={i} href={url} target="_blank" rel="noopener noreferrer"
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/[0.04] border border-white/[0.08] hover:border-violet-400/40 text-white/50 hover:text-violet-300 text-xs transition-all">
+            <File className="w-3.5 h-3.5 flex-shrink-0" />
+            <span className="max-w-[80px] truncate">ملف {i + 1}</span>
+          </a>
+        );
+      })}
+    </div>
+  );
 }
 
 export default function Warnings({ guildId }: { guildId: string }) {
@@ -54,6 +99,7 @@ export default function Warnings({ guildId }: { guildId: string }) {
   }
 
   const list = warnings ?? [];
+  const totalAttachments = list.reduce((n, w) => n + (w.attachments?.length ?? 0), 0);
 
   return (
     <div className="p-6 space-y-6 page-enter">
@@ -63,7 +109,14 @@ export default function Warnings({ guildId }: { guildId: string }) {
         </div>
         <div>
           <h1 className="text-3xl font-black gradient-text">Warnings</h1>
-          <p className="text-white/60">يوجد {list.length} تحذير مسجل في السيرفر</p>
+          <p className="text-white/60">
+            يوجد {list.length} تحذير مسجل في السيرفر
+            {totalAttachments > 0 && (
+              <span className="ml-2 inline-flex items-center gap-1 text-violet-400/70">
+                · <Paperclip className="w-3 h-3" /> {totalAttachments} دليل
+              </span>
+            )}
+          </p>
         </div>
       </div>
 
@@ -78,7 +131,7 @@ export default function Warnings({ guildId }: { guildId: string }) {
                 <div className="flex items-center gap-2"><Shield className="w-4 h-4" /> Moderator</div>
               </TableHead>
               <TableHead className="text-left text-white/50 h-12">
-                <div className="flex items-center gap-2"><MessageSquare className="w-4 h-4" /> Reason</div>
+                <div className="flex items-center gap-2"><MessageSquare className="w-4 h-4" /> Reason & Evidence</div>
               </TableHead>
               <TableHead className="text-left text-white/50 h-12">
                 <div className="flex items-center gap-2"><Calendar className="w-4 h-4" /> Date</div>
@@ -118,8 +171,19 @@ export default function Warnings({ guildId }: { guildId: string }) {
                     </div>
                   </TableCell>
                   <TableCell className="max-w-xs">
-                    <div className="text-white/60 bg-white/[0.03] px-3 py-1 rounded-lg border border-white/[0.05] truncate">
-                      {warning.reason || "No reason provided"}
+                    <div>
+                      <div className="text-white/60 bg-white/[0.03] px-3 py-1 rounded-lg border border-white/[0.05] truncate">
+                        {warning.reason || "No reason provided"}
+                      </div>
+                      {warning.attachments && warning.attachments.length > 0 && (
+                        <div className="mt-1.5">
+                          <div className="flex items-center gap-1 text-[10px] text-violet-400/60 mb-1">
+                            <Paperclip className="w-3 h-3" />
+                            <span>{warning.attachments.length} دليل مرفق</span>
+                          </div>
+                          <AttachmentPreview urls={warning.attachments} />
+                        </div>
+                      )}
                     </div>
                   </TableCell>
                   <TableCell className="whitespace-nowrap">
