@@ -139,24 +139,71 @@ router.put("/guilds/:guildId/welcome", csrfProtect, (req, res) => {
   if (welcomeEnabled !== undefined) updates.welcomeEnabled = !!welcomeEnabled;
   if (welcomeChannelId !== undefined) updates.welcomeChannelId = welcomeChannelId || null;
   if (welcomeMessage !== undefined) updates.welcomeMessage = String(welcomeMessage ?? "").slice(0, 2000) || null;
-  if (welcomeImageUrl !== undefined) updates.welcomeImageUrl = welcomeImageUrl || null;
+  if (welcomeImageUrl !== undefined) {
+    const url = welcomeImageUrl || null;
+    // reject raw base64 data URLs — images must be uploaded via /welcome-image-upload
+    if (typeof url === "string" && url.startsWith("data:")) {
+      res.status(400).json({ message: "استخدم رابط الصورة المرفوعة وليس base64 مباشرة" });
+      return;
+    }
+    updates.welcomeImageUrl = url;
+  }
   if (welcomeImageEnabled !== undefined) updates.welcomeImageEnabled = !!welcomeImageEnabled;
   if (mergeImageWithMessage !== undefined) updates.mergeImageWithMessage = !!mergeImageWithMessage;
   if (welcomeImageCoords && typeof welcomeImageCoords === "object") {
-    const { avatarX, avatarY, avatarSize, nameX, nameY, nameSize, nameColor } = welcomeImageCoords as Record<string, any>;
+    const c = welcomeImageCoords as Record<string, any>;
     updates.welcomeImageCoords = {
-      avatarX: Number(avatarX ?? 50),
-      avatarY: Number(avatarY ?? 50),
-      avatarSize: Number(avatarSize ?? 100),
-      nameX: Number(nameX ?? 50),
-      nameY: Number(nameY ?? 150),
-      nameSize: nameSize !== undefined ? Number(nameSize) : 32,
-      nameColor: typeof nameColor === "string" ? nameColor : "#ffffff",
+      avatarX: Number(c.avatarX ?? 50),
+      avatarY: Number(c.avatarY ?? 50),
+      avatarSize: Number(c.avatarSize ?? 100),
+      nameX: Number(c.nameX ?? 50),
+      nameY: Number(c.nameY ?? 150),
+      nameSize: c.nameSize !== undefined ? Number(c.nameSize) : 32,
+      nameColor: typeof c.nameColor === "string" ? c.nameColor : "#ffffff",
+      nameColorMode: typeof c.nameColorMode === "string" ? c.nameColorMode : "solid",
+      nameGradientColors: Array.isArray(c.nameGradientColors) ? c.nameGradientColors.filter((v: any) => typeof v === "string").slice(0, 10) : ["#a855f7", "#6366f1"],
+      nameGradientAngle: c.nameGradientAngle !== undefined ? Number(c.nameGradientAngle) : 90,
+      textOverlays: Array.isArray(c.textOverlays) ? c.textOverlays.slice(0, 20).map((o: any) => ({
+        id: typeof o.id === "string" ? o.id : "",
+        text: typeof o.text === "string" ? o.text.slice(0, 200) : "",
+        x: Number(o.x ?? 0), y: Number(o.y ?? 0),
+        size: Number(o.size ?? 20),
+        colorMode: typeof o.colorMode === "string" ? o.colorMode : "solid",
+        color: typeof o.color === "string" ? o.color : "#ffffff",
+        gradientColors: Array.isArray(o.gradientColors) ? o.gradientColors.filter((v: any) => typeof v === "string").slice(0, 10) : ["#a855f7", "#6366f1"],
+        gradientAngle: Number(o.gradientAngle ?? 90),
+        fontWeight: typeof o.fontWeight === "string" ? o.fontWeight : "normal",
+      })) : [],
     };
   }
   const gd = updateGuildData(id, updates);
   res.json({ ok: true, data: gd });
 });
+
+// ─── Welcome Image Upload ──────────────────────────────────────────────────────
+router.post(
+  "/guilds/:guildId/welcome-image-upload",
+  csrfProtect,
+  express.raw({ limit: "8mb", type: ["application/octet-stream", "image/png", "image/jpeg", "image/gif", "image/webp"] }),
+  async (req, res) => {
+    const id = guildId(req);
+    if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
+      res.status(400).json({ message: "لم يتم إرسال بيانات الصورة" }); return;
+    }
+    ensureUploads();
+    try {
+      const ext = extFromBuffer(req.body);
+      const rand = Math.floor(Math.random() * 1_000_000).toString().padStart(6, "0");
+      const filename = `welcome-bg-${id}-${rand}.${ext}`;
+      const imgPath = path.join(UPLOADS_DIR, filename);
+      fs.writeFileSync(imgPath, req.body);
+      updateGuildData(id, { welcomeImageUrl: `/api/uploads/${filename}`, welcomeImageEnabled: true });
+      res.json({ ok: true, url: `/api/uploads/${filename}` });
+    } catch (e: any) {
+      res.status(500).json({ message: e?.message ?? "فشل رفع الصورة" });
+    }
+  }
+);
 
 // ─── Roles Config ─────────────────────────────────────────────────────────────
 router.put("/guilds/:guildId/roles-config", csrfProtect, (req, res) => {

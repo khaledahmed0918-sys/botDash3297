@@ -661,14 +661,36 @@ export default function WelcomePage({ guildId }: { guildId: string }) {
   // Validation: must select channel when enabled
   const canSave = !form.welcomeEnabled || !!form.welcomeChannelId;
 
-  const handleBgUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const [uploadingBg, setUploadingBg] = useState(false);
+
+  const handleBgUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]; if (!file) return;
-    const reader = new FileReader();
-    reader.onload = ev => {
-      const url = ev.target?.result as string;
-      setLocalBg(url); patch({ welcomeImageUrl: url, welcomeImageEnabled: true });
-    };
-    reader.readAsDataURL(file); e.target.value = "";
+    e.target.value = "";
+    setUploadingBg(true);
+    try {
+      const buf = await file.arrayBuffer();
+      const csrfToken = document.cookie.match(/csrf_token=([^;]+)/)?.[1] ?? "";
+      const authHeader = `Bearer ${localStorage.getItem("auth_token") ?? ""}`;
+      const res = await fetch(`/api/guilds/${guildId}/welcome-image-upload`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/octet-stream",
+          "X-CSRF-Token": csrfToken,
+          Authorization: authHeader,
+        },
+        body: buf,
+      });
+      const json = await res.json();
+      if (json.url) {
+        setLocalBg(json.url);
+        patch({ welcomeImageUrl: json.url, welcomeImageEnabled: true });
+      } else {
+        toast({ title: "❌ فشل رفع الصورة", description: json.message ?? "حاول مجدداً", variant: "destructive" });
+      }
+    } catch {
+      toast({ title: "❌ خطأ في رفع الصورة", description: "حاول مجدداً", variant: "destructive" });
+    }
+    setUploadingBg(false);
   };
 
   const handleAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -900,24 +922,38 @@ export default function WelcomePage({ guildId }: { guildId: string }) {
                     {localBg ? (
                       <div className="relative group/bg rounded-2xl overflow-hidden aspect-[8/3] border border-white/10 shadow-2xl">
                         <img src={localBg} alt="bg" className="w-full h-full object-cover group-hover/bg:scale-105 transition-transform duration-700" />
-                        <div className="absolute inset-0 bg-black/60 backdrop-blur-sm opacity-0 group-hover/bg:opacity-100 transition-all flex items-center justify-center gap-3">
-                          <Button size="sm" variant="secondary" className="gap-2 rounded-xl h-9 px-4 bg-white text-black hover:bg-white/90" onClick={() => bgFileRef.current?.click()}>
-                            <Upload className="w-3.5 h-3.5" /> Change
-                          </Button>
-                          <Button size="sm" variant="destructive" className="gap-2 rounded-xl h-9 px-4 bg-rose-600 hover:bg-rose-500" onClick={() => { setLocalBg(""); patch({ welcomeImageUrl: "" }); }}>
-                            <Trash2 className="w-3.5 h-3.5" /> Remove
-                          </Button>
-                        </div>
+                        {uploadingBg && (
+                          <div className="absolute inset-0 bg-black/70 flex items-center justify-center">
+                            <div className="w-6 h-6 border-2 border-white/20 border-t-white rounded-full animate-spin" />
+                          </div>
+                        )}
+                        {!uploadingBg && (
+                          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm opacity-0 group-hover/bg:opacity-100 transition-all flex items-center justify-center gap-3">
+                            <Button size="sm" variant="secondary" className="gap-2 rounded-xl h-9 px-4 bg-white text-black hover:bg-white/90" onClick={() => bgFileRef.current?.click()}>
+                              <Upload className="w-3.5 h-3.5" /> Change
+                            </Button>
+                            <Button size="sm" variant="destructive" className="gap-2 rounded-xl h-9 px-4 bg-rose-600 hover:bg-rose-500" onClick={() => { setLocalBg(""); patch({ welcomeImageUrl: "" }); }}>
+                              <Trash2 className="w-3.5 h-3.5" /> Remove
+                            </Button>
+                          </div>
+                        )}
                       </div>
                     ) : (
                       <button
-                        className="w-full aspect-[8/3] rounded-2xl border-2 border-dashed border-white/[0.08] bg-white/[0.02] flex flex-col items-center justify-center hover:border-violet-500/40 hover:bg-white/[0.04] transition-all group"
+                        disabled={uploadingBg}
+                        className="w-full aspect-[8/3] rounded-2xl border-2 border-dashed border-white/[0.08] bg-white/[0.02] flex flex-col items-center justify-center hover:border-violet-500/40 hover:bg-white/[0.04] transition-all group disabled:opacity-60 disabled:cursor-not-allowed"
                         onClick={() => bgFileRef.current?.click()}
                       >
-                        <div className="p-3 rounded-full bg-white/[0.05] mb-2 group-hover:scale-110 transition-transform">
-                          <Upload className="w-6 h-6 text-white/20 group-hover:text-violet-400" />
-                        </div>
-                        <span className="text-sm font-medium text-white/40 group-hover:text-white/60">رفع صورة خلفية</span>
+                        {uploadingBg ? (
+                          <div className="w-6 h-6 border-2 border-white/20 border-t-violet-400 rounded-full animate-spin mb-2" />
+                        ) : (
+                          <div className="p-3 rounded-full bg-white/[0.05] mb-2 group-hover:scale-110 transition-transform">
+                            <Upload className="w-6 h-6 text-white/20 group-hover:text-violet-400" />
+                          </div>
+                        )}
+                        <span className="text-sm font-medium text-white/40 group-hover:text-white/60">
+                          {uploadingBg ? "جاري الرفع..." : "رفع صورة خلفية"}
+                        </span>
                       </button>
                     )}
                   </div>

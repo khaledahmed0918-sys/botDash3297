@@ -117555,24 +117555,70 @@ router5.put("/guilds/:guildId/welcome", csrfProtect, (req, res) => {
   if (welcomeEnabled !== void 0) updates.welcomeEnabled = !!welcomeEnabled;
   if (welcomeChannelId !== void 0) updates.welcomeChannelId = welcomeChannelId || null;
   if (welcomeMessage !== void 0) updates.welcomeMessage = String(welcomeMessage ?? "").slice(0, 2e3) || null;
-  if (welcomeImageUrl !== void 0) updates.welcomeImageUrl = welcomeImageUrl || null;
+  if (welcomeImageUrl !== void 0) {
+    const url = welcomeImageUrl || null;
+    if (typeof url === "string" && url.startsWith("data:")) {
+      res.status(400).json({ message: "\u0627\u0633\u062A\u062E\u062F\u0645 \u0631\u0627\u0628\u0637 \u0627\u0644\u0635\u0648\u0631\u0629 \u0627\u0644\u0645\u0631\u0641\u0648\u0639\u0629 \u0648\u0644\u064A\u0633 base64 \u0645\u0628\u0627\u0634\u0631\u0629" });
+      return;
+    }
+    updates.welcomeImageUrl = url;
+  }
   if (welcomeImageEnabled !== void 0) updates.welcomeImageEnabled = !!welcomeImageEnabled;
   if (mergeImageWithMessage !== void 0) updates.mergeImageWithMessage = !!mergeImageWithMessage;
   if (welcomeImageCoords && typeof welcomeImageCoords === "object") {
-    const { avatarX, avatarY, avatarSize, nameX, nameY, nameSize, nameColor } = welcomeImageCoords;
+    const c = welcomeImageCoords;
     updates.welcomeImageCoords = {
-      avatarX: Number(avatarX ?? 50),
-      avatarY: Number(avatarY ?? 50),
-      avatarSize: Number(avatarSize ?? 100),
-      nameX: Number(nameX ?? 50),
-      nameY: Number(nameY ?? 150),
-      nameSize: nameSize !== void 0 ? Number(nameSize) : 32,
-      nameColor: typeof nameColor === "string" ? nameColor : "#ffffff"
+      avatarX: Number(c.avatarX ?? 50),
+      avatarY: Number(c.avatarY ?? 50),
+      avatarSize: Number(c.avatarSize ?? 100),
+      nameX: Number(c.nameX ?? 50),
+      nameY: Number(c.nameY ?? 150),
+      nameSize: c.nameSize !== void 0 ? Number(c.nameSize) : 32,
+      nameColor: typeof c.nameColor === "string" ? c.nameColor : "#ffffff",
+      nameColorMode: typeof c.nameColorMode === "string" ? c.nameColorMode : "solid",
+      nameGradientColors: Array.isArray(c.nameGradientColors) ? c.nameGradientColors.filter((v) => typeof v === "string").slice(0, 10) : ["#a855f7", "#6366f1"],
+      nameGradientAngle: c.nameGradientAngle !== void 0 ? Number(c.nameGradientAngle) : 90,
+      textOverlays: Array.isArray(c.textOverlays) ? c.textOverlays.slice(0, 20).map((o) => ({
+        id: typeof o.id === "string" ? o.id : "",
+        text: typeof o.text === "string" ? o.text.slice(0, 200) : "",
+        x: Number(o.x ?? 0),
+        y: Number(o.y ?? 0),
+        size: Number(o.size ?? 20),
+        colorMode: typeof o.colorMode === "string" ? o.colorMode : "solid",
+        color: typeof o.color === "string" ? o.color : "#ffffff",
+        gradientColors: Array.isArray(o.gradientColors) ? o.gradientColors.filter((v) => typeof v === "string").slice(0, 10) : ["#a855f7", "#6366f1"],
+        gradientAngle: Number(o.gradientAngle ?? 90),
+        fontWeight: typeof o.fontWeight === "string" ? o.fontWeight : "normal"
+      })) : []
     };
   }
   const gd = updateGuildData(id, updates);
   res.json({ ok: true, data: gd });
 });
+router5.post(
+  "/guilds/:guildId/welcome-image-upload",
+  csrfProtect,
+  import_express6.default.raw({ limit: "8mb", type: ["application/octet-stream", "image/png", "image/jpeg", "image/gif", "image/webp"] }),
+  async (req, res) => {
+    const id = guildId(req);
+    if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
+      res.status(400).json({ message: "\u0644\u0645 \u064A\u062A\u0645 \u0625\u0631\u0633\u0627\u0644 \u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u0635\u0648\u0631\u0629" });
+      return;
+    }
+    ensureUploads();
+    try {
+      const ext = extFromBuffer(req.body);
+      const rand = Math.floor(Math.random() * 1e6).toString().padStart(6, "0");
+      const filename = `welcome-bg-${id}-${rand}.${ext}`;
+      const imgPath = path2.join(UPLOADS_DIR, filename);
+      fs2.writeFileSync(imgPath, req.body);
+      updateGuildData(id, { welcomeImageUrl: `/api/uploads/${filename}`, welcomeImageEnabled: true });
+      res.json({ ok: true, url: `/api/uploads/${filename}` });
+    } catch (e) {
+      res.status(500).json({ message: e?.message ?? "\u0641\u0634\u0644 \u0631\u0641\u0639 \u0627\u0644\u0635\u0648\u0631\u0629" });
+    }
+  }
+);
 router5.put("/guilds/:guildId/roles-config", csrfProtect, (req, res) => {
   const id = guildId(req);
   const { muteRoleId, prisonRoleId, staffRoleId, hereRoleId, imageRoleId, screenRoleId, autoRoles, colorExempt } = req.body;

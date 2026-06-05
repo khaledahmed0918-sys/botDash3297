@@ -895,7 +895,7 @@ export default function TicketsPage() {
                         <div className="text-xs text-white/30 mt-0.5">أو استخدم أمر البوت <code className="bg-white/5 px-1 rounded">!tsend</code></div>
                       </div>
                       <Button onClick={handleSendReception}
-                        disabled={sendStatus === "loading" || !form.receptionChannelId}
+                        disabled={sendStatus === "loading" || !form.receptionChannelId || form.categories.length === 0}
                         className={`rounded-xl h-10 px-5 font-bold transition-all gap-2 ${
                           sendStatus === "ok" ? "bg-green-600 hover:bg-green-500" :
                           sendStatus === "error" ? "bg-red-600 hover:bg-red-500" :
@@ -915,6 +915,9 @@ export default function TicketsPage() {
                     )}
                     {!form.receptionChannelId && (
                       <p className="mt-2 text-[11px] text-yellow-400/70">حدد Reception Channel أولاً ثم Save Changes</p>
+                    )}
+                    {form.receptionChannelId && form.categories.length === 0 && (
+                      <p className="mt-2 text-[11px] text-yellow-400/70">أضف فئة واحدة على الأقل من تبويب Categories ثم Save Changes</p>
                     )}
                   </div>
                 </CardContent>
