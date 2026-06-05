@@ -1,27 +1,45 @@
-import { PermissionFlagsBits } from "discord.js";
+import { PermissionFlagsBits, TextChannel } from "discord.js";
 import { commands } from "../../client.js";
-import { getGuildData, updateGuildData } from "../../data.js";
+import { getGuildData } from "../../data.js";
 import { replyError } from "../../utils/reply.js";
+import { closeTicket } from "../../events/guildEvents.js";
 
 commands.set("close", async (message) => {
   const guildId = message.guild.id;
-  if (!message.member!.permissions.has(PermissionFlagsBits.ManageChannels)) {
-    return replyError(message, "ليس لديك صلاحية.");
-  }
-
   const gd = getGuildData(guildId);
-  const openTickets = { ...(gd.ticketSettings?.openTickets ?? {}) };
-  // Check if current channel is a tracked open ticket
-  const ticketChannelId = message.channel.id;
-  if (!openTickets[ticketChannelId]) {
-    return replyError(message, "هذه القناة ليست تيكتاً.");
+  const ts = gd.ticketSettings ?? {};
+  const openTickets = ts.openTickets ?? {};
+
+  // openTickets is keyed by userId, value is channelId
+  const channelId = message.channel.id;
+  const ownerId = Object.keys(openTickets).find(uid => openTickets[uid] === channelId);
+  if (!ownerId) {
+    return replyError(message, "هذه القناة ليست تيكتاً مفتوحاً.");
   }
 
-  try {
-    delete openTickets[ticketChannelId];
-    updateGuildData(guildId, { ticketSettings: { ...(gd.ticketSettings ?? {}), openTickets } });
-    await message.channel.delete(`إغلاق التيكت بواسطة ${message.author.username}`);
-  } catch {
-    await replyError(message, "فشل إغلاق التيكت.");
+  // Collect all staff role IDs
+  const staffRoleIds: string[] = [];
+  if (ts.staffRoleId) staffRoleIds.push(ts.staffRoleId);
+  for (const cat of ts.categories ?? []) {
+    for (const id of cat.staffRoleIds ?? []) {
+      if (!staffRoleIds.includes(id)) staffRoleIds.push(id);
+    }
   }
+
+  const member = message.member!;
+  const isOpener = ownerId === message.author.id;
+  const isStaff = staffRoleIds.some(id => member.roles.cache.has(id));
+  const isAdmin =
+    member.permissions.has(PermissionFlagsBits.Administrator) ||
+    member.permissions.has(PermissionFlagsBits.ManageGuild) ||
+    member.permissions.has(PermissionFlagsBits.ManageChannels);
+  const isOwner =
+    message.guild.ownerId === message.author.id ||
+    (gd.owners ?? []).includes(message.author.id);
+
+  if (!isOpener && !isStaff && !isAdmin && !isOwner) {
+    return replyError(message, "ليس لديك صلاحية إغلاق هذا التيكت.");
+  }
+
+  await closeTicket(message.channel as TextChannel, message.author.tag, guildId);
 });

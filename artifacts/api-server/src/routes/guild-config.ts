@@ -3,7 +3,7 @@ import express from "express";
 import type { Request, Response, NextFunction } from "express";
 import { authMiddleware } from "../lib/auth.js";
 import { csrfProtect } from "../middleware/security.js";
-import { getClientByGuildAndUser, restartSubBotForGuild, getSubscriptionOwnerForGuild } from "../bot/subscriptionManager.js";
+import { getClientByGuildAndUser, restartSubBotForGuild, getSubscriptionOwnerForGuild, updateGuildAssignment } from "../bot/subscriptionManager.js";
 import { getGuildData, updateGuildData } from "../bot/data.js";
 import { setupColorChannel, teardownColorChannel, sendReceptionMessage } from "../bot/events/guildEvents.js";
 import { ActivityType } from "discord.js";
