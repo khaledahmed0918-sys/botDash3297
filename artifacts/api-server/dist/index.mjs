@@ -117874,13 +117874,16 @@ router5.put("/guilds/:guildId/owners", csrfProtect, (req, res) => {
   const gd = updateGuildData(id, { owners: owners.filter((v) => typeof v === "string").slice(0, 50) });
   res.json({ ok: true, data: gd });
 });
-router5.put("/guilds/:guildId/react-roles", csrfProtect, (req, res) => {
+router5.put("/guilds/:guildId/react-roles", csrfProtect, async (req, res) => {
   const id = guildId(req);
-  const { reactRoles } = req.body;
+  const { reactRoles, reactRoleChannels } = req.body;
   if (!reactRoles || typeof reactRoles !== "object") {
     res.status(400).json({ message: "reactRoles must be an object" });
     return;
   }
+  const oldGd = getGuildData(id);
+  const oldReactRoles = oldGd.reactRoles ?? {};
+  const oldChannels = oldGd.reactRoleChannels ?? {};
   const safe = {};
   for (const [msgId, emojiMap] of Object.entries(reactRoles)) {
     if (typeof msgId !== "string" || !emojiMap || typeof emojiMap !== "object") continue;
@@ -117891,8 +117894,107 @@ router5.put("/guilds/:guildId/react-roles", csrfProtect, (req, res) => {
       }
     }
   }
-  const gd = updateGuildData(id, { reactRoles: safe });
-  res.json({ ok: true, data: gd });
+  const safeChannels = {};
+  if (reactRoleChannels && typeof reactRoleChannels === "object") {
+    for (const [msgId, chId] of Object.entries(reactRoleChannels)) {
+      if (typeof msgId === "string" && typeof chId === "string" && chId) {
+        safeChannels[msgId] = chId;
+      }
+    }
+  }
+  updateGuildData(id, { reactRoles: safe, reactRoleChannels: safeChannels });
+  res.json({ ok: true });
+  void (async () => {
+    try {
+      const botClient = req.botClient;
+      if (!botClient?.user) return;
+      const guild = botClient.guilds.cache.get(id);
+      if (!guild) return;
+      const allMsgIds = /* @__PURE__ */ new Set([...Object.keys(oldReactRoles), ...Object.keys(safe)]);
+      for (const msgId of allMsgIds) {
+        const channelId = safeChannels[msgId] ?? oldChannels[msgId];
+        if (!channelId) continue;
+        const channel = guild.channels.cache.get(channelId);
+        if (!channel?.isTextBased()) continue;
+        const oldMap = oldReactRoles[msgId] ?? {};
+        const newMap = safe[msgId] ?? {};
+        const oldKeys = new Set(Object.keys(oldMap));
+        const newKeys = new Set(Object.keys(newMap));
+        const changed = [...oldKeys].some((k) => !newKeys.has(k)) || [...newKeys].some((k) => !oldKeys.has(k));
+        if (!changed) continue;
+        const message = await channel.messages.fetch(msgId).catch(() => null);
+        if (!message) continue;
+        for (const emojiKey of newKeys) {
+          if (oldKeys.has(emojiKey)) continue;
+          let emojiResolvable = emojiKey;
+          if (/^\d+$/.test(emojiKey)) {
+            const ce = guild.emojis.cache.get(emojiKey);
+            if (!ce) continue;
+            emojiResolvable = ce;
+          }
+          await message.react(emojiResolvable).catch(() => null);
+        }
+        for (const emojiKey of oldKeys) {
+          if (newKeys.has(emojiKey)) continue;
+          const reaction = message.reactions.cache.find(
+            (r) => r.emoji.id === emojiKey || r.emoji.name === emojiKey
+          );
+          if (reaction && botClient.user) {
+            await reaction.users.remove(botClient.user.id).catch(() => null);
+          }
+        }
+      }
+    } catch {
+    }
+  })();
+});
+router5.get("/guilds/:guildId/message/:channelId/:messageId", async (req, res) => {
+  const id = guildId(req);
+  const { channelId, messageId } = req.params;
+  const botClient = req.botClient;
+  if (!botClient) {
+    res.status(503).json({ message: "\u0627\u0644\u0628\u0648\u062A \u063A\u064A\u0631 \u0645\u062A\u0635\u0644" });
+    return;
+  }
+  const guild = botClient.guilds.cache.get(id);
+  if (!guild) {
+    res.status(404).json({ message: "\u0627\u0644\u0633\u064A\u0631\u0641\u0631 \u063A\u064A\u0631 \u0645\u0648\u062C\u0648\u062F" });
+    return;
+  }
+  const channel = guild.channels.cache.get(channelId);
+  if (!channel?.isTextBased()) {
+    res.status(404).json({ message: "\u0627\u0644\u0642\u0646\u0627\u0629 \u063A\u064A\u0631 \u0645\u0648\u062C\u0648\u062F\u0629" });
+    return;
+  }
+  try {
+    const message = await channel.messages.fetch(messageId);
+    const member = message.member;
+    res.json({
+      id: message.id,
+      content: message.content || null,
+      authorName: member?.displayName ?? message.author.username,
+      authorAvatar: message.author.displayAvatarURL({ size: 64, extension: "png" }),
+      authorColor: member?.roles.highest.color ? `#${member.roles.highest.color.toString(16).padStart(6, "0")}` : "#c9cdfb",
+      embeds: message.embeds.map((e) => ({
+        title: e.title ?? null,
+        description: e.description ?? null,
+        color: e.color ?? null,
+        image: e.image?.url ?? null,
+        thumbnail: e.thumbnail?.url ?? null,
+        fields: e.fields ?? [],
+        footer: e.footer?.text ?? null,
+        author: e.author?.name ?? null
+      })),
+      attachments: [...message.attachments.values()].map((a) => ({
+        url: a.url,
+        name: a.name,
+        contentType: a.contentType ?? null
+      })),
+      createdAt: message.createdAt.toISOString()
+    });
+  } catch {
+    res.status(404).json({ message: "\u0627\u0644\u0631\u0633\u0627\u0644\u0629 \u063A\u064A\u0631 \u0645\u0648\u062C\u0648\u062F\u0629 \u2014 \u062A\u0623\u0643\u062F \u0623\u0646 \u0627\u0644\u0628\u0648\u062A \u0641\u064A \u0627\u0644\u0642\u0646\u0627\u0629 \u0648\u0627\u0644\u0645\u0639\u0631\u0641 \u0635\u062D\u064A\u062D" });
+  }
 });
 router5.get("/guilds/:guildId/commands-permissions", (req, res) => {
   const id = guildId(req);

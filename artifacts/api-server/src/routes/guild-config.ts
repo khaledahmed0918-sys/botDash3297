@@ -487,12 +487,18 @@ router.put("/guilds/:guildId/owners", csrfProtect, (req, res) => {
 });
 
 // ─── React-to-Role ────────────────────────────────────────────────────────────
-router.put("/guilds/:guildId/react-roles", csrfProtect, (req, res) => {
+router.put("/guilds/:guildId/react-roles", csrfProtect, async (req, res) => {
   const id = guildId(req);
-  const { reactRoles } = req.body as Record<string, any>;
+  const { reactRoles, reactRoleChannels } = req.body as Record<string, any>;
   if (!reactRoles || typeof reactRoles !== "object") {
     res.status(400).json({ message: "reactRoles must be an object" }); return;
   }
+
+  // Snapshot old data for diff
+  const oldGd = getGuildData(id);
+  const oldReactRoles = (oldGd.reactRoles ?? {}) as Record<string, Record<string, string[]>>;
+  const oldChannels = ((oldGd as any).reactRoleChannels ?? {}) as Record<string, string>;
+
   const safe: Record<string, Record<string, string[]>> = {};
   for (const [msgId, emojiMap] of Object.entries(reactRoles)) {
     if (typeof msgId !== "string" || !emojiMap || typeof emojiMap !== "object") continue;
@@ -503,8 +509,112 @@ router.put("/guilds/:guildId/react-roles", csrfProtect, (req, res) => {
       }
     }
   }
-  const gd = updateGuildData(id, { reactRoles: safe });
-  res.json({ ok: true, data: gd });
+
+  const safeChannels: Record<string, string> = {};
+  if (reactRoleChannels && typeof reactRoleChannels === "object") {
+    for (const [msgId, chId] of Object.entries(reactRoleChannels)) {
+      if (typeof msgId === "string" && typeof chId === "string" && chId) {
+        safeChannels[msgId] = chId;
+      }
+    }
+  }
+
+  updateGuildData(id, { reactRoles: safe, reactRoleChannels: safeChannels } as any);
+  res.json({ ok: true });
+
+  // Sync reactions (fire-and-forget)
+  void (async () => {
+    try {
+      const botClient = (req as any).botClient as import("discord.js").Client | undefined;
+      if (!botClient?.user) return;
+      const guild = botClient.guilds.cache.get(id);
+      if (!guild) return;
+
+      const allMsgIds = new Set([...Object.keys(oldReactRoles), ...Object.keys(safe)]);
+      for (const msgId of allMsgIds) {
+        const channelId = safeChannels[msgId] ?? oldChannels[msgId];
+        if (!channelId) continue;
+        const channel = guild.channels.cache.get(channelId);
+        if (!channel?.isTextBased()) continue;
+
+        const oldMap = oldReactRoles[msgId] ?? {};
+        const newMap = safe[msgId] ?? {};
+        const oldKeys = new Set(Object.keys(oldMap));
+        const newKeys = new Set(Object.keys(newMap));
+
+        // Skip if no changes
+        const changed = [...oldKeys].some(k => !newKeys.has(k)) || [...newKeys].some(k => !oldKeys.has(k));
+        if (!changed) continue;
+
+        const message = await (channel as import("discord.js").TextChannel).messages.fetch(msgId).catch(() => null);
+        if (!message) continue;
+
+        // Add new reactions
+        for (const emojiKey of newKeys) {
+          if (oldKeys.has(emojiKey)) continue;
+          let emojiResolvable: any = emojiKey;
+          if (/^\d+$/.test(emojiKey)) {
+            const ce = guild.emojis.cache.get(emojiKey);
+            if (!ce) continue;
+            emojiResolvable = ce;
+          }
+          await message.react(emojiResolvable).catch(() => null);
+        }
+
+        // Remove deleted reactions (bot's only)
+        for (const emojiKey of oldKeys) {
+          if (newKeys.has(emojiKey)) continue;
+          const reaction = message.reactions.cache.find((r: any) =>
+            r.emoji.id === emojiKey || r.emoji.name === emojiKey
+          );
+          if (reaction && botClient.user) {
+            await reaction.users.remove(botClient.user.id).catch(() => null);
+          }
+        }
+      }
+    } catch { /* ignore */ }
+  })();
+});
+
+// ─── Fetch Message Preview ────────────────────────────────────────────────────
+router.get("/guilds/:guildId/message/:channelId/:messageId", async (req, res) => {
+  const id = guildId(req);
+  const { channelId, messageId } = req.params as { channelId: string; messageId: string };
+  const botClient = (req as any).botClient as import("discord.js").Client | undefined;
+  if (!botClient) { res.status(503).json({ message: "البوت غير متصل" }); return; }
+  const guild = botClient.guilds.cache.get(id);
+  if (!guild) { res.status(404).json({ message: "السيرفر غير موجود" }); return; }
+  const channel = guild.channels.cache.get(channelId);
+  if (!channel?.isTextBased()) { res.status(404).json({ message: "القناة غير موجودة" }); return; }
+  try {
+    const message = await (channel as import("discord.js").TextChannel).messages.fetch(messageId);
+    const member = message.member;
+    res.json({
+      id: message.id,
+      content: message.content || null,
+      authorName: member?.displayName ?? message.author.username,
+      authorAvatar: message.author.displayAvatarURL({ size: 64, extension: "png" }),
+      authorColor: member?.roles.highest.color
+        ? `#${member.roles.highest.color.toString(16).padStart(6, "0")}`
+        : "#c9cdfb",
+      embeds: message.embeds.map(e => ({
+        title: e.title ?? null,
+        description: e.description ?? null,
+        color: e.color ?? null,
+        image: e.image?.url ?? null,
+        thumbnail: e.thumbnail?.url ?? null,
+        fields: e.fields ?? [],
+        footer: e.footer?.text ?? null,
+        author: e.author?.name ?? null,
+      })),
+      attachments: [...message.attachments.values()].map(a => ({
+        url: a.url, name: a.name, contentType: a.contentType ?? null,
+      })),
+      createdAt: message.createdAt.toISOString(),
+    });
+  } catch {
+    res.status(404).json({ message: "الرسالة غير موجودة — تأكد أن البوت في القناة والمعرف صحيح" });
+  }
 });
 
 // ─── Commands Permissions ─────────────────────────────────────────────────────
