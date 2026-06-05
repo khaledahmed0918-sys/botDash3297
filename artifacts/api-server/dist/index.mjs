@@ -116689,7 +116689,7 @@ function ensureTicketInteractionHandler(botClient) {
           (uid) => openTickets[uid] === interaction.channel?.id
         ) === interaction.user.id;
         const staffRoleIds = getAllStaffRoleIds(ts);
-        const canClose = isOpener || staffRoleIds.some((id) => member.roles.cache.has(id)) || member.permissions.has(import_discord3.PermissionFlagsBits.Administrator) || interaction.guild.ownerId === interaction.user.id || gd.owners?.includes(interaction.user.id);
+        const canClose = isOpener || staffRoleIds.some((id) => member.roles.cache.has(id)) || member.permissions.has(import_discord3.PermissionFlagsBits.Administrator) || member.permissions.has(import_discord3.PermissionFlagsBits.ManageGuild) || interaction.guild.ownerId === interaction.user.id || gd.owners?.includes(interaction.user.id);
         if (!canClose) {
           await interaction.reply({ content: "\u274C \u0644\u064A\u0633 \u0644\u062F\u064A\u0643 \u0635\u0644\u0627\u062D\u064A\u0629 \u0625\u063A\u0644\u0627\u0642 \u0627\u0644\u062A\u0630\u0643\u0631\u0629.", ephemeral: true });
           return;
@@ -116703,7 +116703,7 @@ function ensureTicketInteractionHandler(botClient) {
         const member = await interaction.guild.members.fetch(interaction.user.id).catch(() => null);
         if (!member) return;
         const staffRoleIds = getAllStaffRoleIds(ts);
-        const canClaim = staffRoleIds.some((id) => member.roles.cache.has(id)) || member.permissions.has(import_discord3.PermissionFlagsBits.Administrator) || interaction.guild.ownerId === interaction.user.id || gd.owners?.includes(interaction.user.id);
+        const canClaim = staffRoleIds.some((id) => member.roles.cache.has(id)) || member.permissions.has(import_discord3.PermissionFlagsBits.Administrator) || member.permissions.has(import_discord3.PermissionFlagsBits.ManageGuild) || interaction.guild.ownerId === interaction.user.id || gd.owners?.includes(interaction.user.id);
         if (!canClaim) {
           await interaction.reply({ content: "\u274C \u0644\u064A\u0633 \u0644\u062F\u064A\u0643 \u0635\u0644\u0627\u062D\u064A\u0629 \u0627\u0633\u062A\u0644\u0627\u0645 \u0627\u0644\u062A\u0630\u0643\u0631\u0629.", ephemeral: true });
           return;
@@ -120668,7 +120668,7 @@ commands.set("restore", async (message, args) => {
 
 // src/bot/commands/tickets/admin.ts
 var import_discord63 = __toESM(require_src2(), 1);
-commands.set("admin", async (message) => {
+commands.set("tadmin", async (message) => {
   const guildId2 = message.guild.id;
   if (!message.member.permissions.has(import_discord63.PermissionFlagsBits.ManageGuild)) {
     return replyError(message, "\u0644\u064A\u0633 \u0644\u062F\u064A\u0643 \u0635\u0644\u0627\u062D\u064A\u0629.");

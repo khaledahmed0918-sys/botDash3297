@@ -7,7 +7,7 @@ import { getGuildData, updateGuildData } from "../../data.js";
 import { successEmbed, errorEmbed, createEmbed } from "../../utils/embed.js";
 import { replyError } from "../../utils/reply.js";
 
-commands.set("admin", async (message) => {
+commands.set("tadmin", async (message) => {
   const guildId = message.guild.id;
   if (!message.member!.permissions.has(PermissionFlagsBits.ManageGuild)) {
     return replyError(message, "ليس لديك صلاحية.");

@@ -1037,6 +1037,7 @@ export function ensureTicketInteractionHandler(botClient: DjsClient): void {
         isOpener ||
         staffRoleIds.some(id => member.roles.cache.has(id)) ||
         member.permissions.has(PermissionFlagsBits.Administrator) ||
+        member.permissions.has(PermissionFlagsBits.ManageGuild) ||
         interaction.guild.ownerId === interaction.user.id ||
         gd.owners?.includes(interaction.user.id);
 
@@ -1059,6 +1060,7 @@ export function ensureTicketInteractionHandler(botClient: DjsClient): void {
       const canClaim =
         staffRoleIds.some(id => member.roles.cache.has(id)) ||
         member.permissions.has(PermissionFlagsBits.Administrator) ||
+        member.permissions.has(PermissionFlagsBits.ManageGuild) ||
         interaction.guild.ownerId === interaction.user.id ||
         gd.owners?.includes(interaction.user.id);
 
